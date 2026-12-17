@@ -101,6 +101,78 @@ Where:
 - Pulse Count = Accumulated encoder pulses.
 - PPR = Configured encoder pulses per revolution.
 
+## Usage Example
+
+#include "AngleControl.h"
+
+// Pin configuration
+#define ENCODER_PIN 2
+#define MOTOR_PWM    9
+#define MOTOR_DIR    8
+
+// Create AngleControl object
+AngleControl motor(ENCODER_PIN, MOTOR_PWM, MOTOR_DIR);
+
+// Encoder and PID configuration
+const float PPR = 232.0;
+const float KP = 3.0;
+const float KI = 0.0;
+const float KD = 0.5;
+
+const int MIN_SPEED = 50;
+const float MAX_ANGLE = 180.0;
+
+void encoderISR()
+{
+    motor.handleEncoder();
+}
+
+void setup()
+{
+    Serial.begin(115200);
+
+    motor.begin();
+
+    // Attach encoder interrupt
+    attachInterrupt(
+        digitalPinToInterrupt(ENCODER_PIN),
+        encoderISR,
+        RISING
+    );
+
+    // Configure PID parameters
+    motor.AngleInputs(
+        PPR,
+        0.0,
+        KP,
+        KI,
+        KD,
+        MIN_SPEED,
+        MAX_ANGLE
+    );
+
+    Serial.println("DC Motor Angle Control Started");
+}
+
+void loop()
+{
+    // Set desired motor angle
+    float targetAngle = 90.0;
+
+    // Calculate PID output and control motor
+    motor.AngleOutputs(targetAngle);
+
+    // Monitor motor position
+    Serial.print("Current Angle: ");
+    Serial.print(motor.getCurrentAngle());
+
+    Serial.print(" | PWM: ");
+    Serial.println(motor.getPWM());
+
+    delay(20);
+}
+
+
 ## Project Structure
 
 
